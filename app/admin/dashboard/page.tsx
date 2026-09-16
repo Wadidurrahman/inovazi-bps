@@ -61,6 +61,33 @@ export default function AdminDashboard() {
     setCurrentPage(1)
   }, [searchTerm, filterPilar])
 
+  // --- SUNTIKAN WIDGET SYNCBOARD INOVAZI (KODE BARU) ---
+  useEffect(() => {
+    const scriptId = 'sb-widget-script';
+    
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement('script');
+      script.id = scriptId;
+      script.src = 'https://syncboard-topaz.vercel.app/widget.js';
+      script.setAttribute('data-system-id', '22dd4848-57d6-4ae4-8369-ab8f55315039'); 
+      script.async = true;
+      document.body.appendChild(script);
+    }
+
+    return () => {
+      const scriptEl = document.getElementById(scriptId);
+      if (scriptEl) document.body.removeChild(scriptEl);
+      
+      const modal = document.getElementById('sb-modal');
+      const toggle = document.getElementById('sb-toggle');
+      const tooltip = document.getElementById('sb-tooltip');
+      if (modal) modal.parentElement?.remove();
+      if (toggle) toggle.remove();
+      if (tooltip) tooltip.remove();
+    };
+  }, []);
+  // --- AKHIR SUNTIKAN ---
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     router.push('/admin')
