@@ -1,7 +1,20 @@
 import { ArrowRight, Activity } from 'lucide-react'
 
+const formatNamaInovasi = (namaLengkap) => {
+  if (!namaLengkap) return { singkatan: '', kepanjangan: '' }
+  const match = namaLengkap.match(/^(.*?)\s*\((.*?)\)$/)
+  if (match) {
+    return {
+      singkatan: match[1].trim(),
+      kepanjangan: match[2].trim()
+    }
+  }
+  return { singkatan: namaLengkap, kepanjangan: '' }
+}
+
 export default function InnovationCardTemplate({ item, onSelect }) {
   const imageUrl = item.gambar || item.dokumentasi || item.logo
+  const { singkatan, kepanjangan } = formatNamaInovasi(item.nama_inovasi)
 
   return (
     <div
@@ -24,9 +37,16 @@ export default function InnovationCardTemplate({ item, onSelect }) {
       </div>
 
       <div className="p-6 flex flex-col flex-1 bg-white relative">
-        <h3 className="text-xl font-extrabold text-slate-800 mb-3 group-hover:text-[#0B5E90] transition-colors pr-8 leading-tight">
-          {item.nama_inovasi}
-        </h3>
+        <div className="mb-3 pr-8">
+          <h3 className="text-xl font-extrabold text-[#0B5E90] group-hover:text-[#F26522] transition-colors leading-tight">
+            {singkatan}
+          </h3>
+          {kepanjangan && (
+            <p className="text-sm text-slate-500 font-medium mt-1 leading-snug">
+              {kepanjangan}
+            </p>
+          )}
+        </div>
         
         <p className="text-slate-500 text-sm line-clamp-2 leading-relaxed mb-6 font-medium flex-1">
           {item.deskripsi}

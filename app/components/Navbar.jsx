@@ -4,6 +4,18 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
+const formatNamaInovasi = (namaLengkap) => {
+  if (!namaLengkap) return { singkatan: '', kepanjangan: '' };
+  const match = namaLengkap.match(/^(.*?)\s*\((.*?)\)$/);
+  if (match) {
+    return {
+      singkatan: match[1].trim(),
+      kepanjangan: match[2].trim()
+    };
+  }
+  return { singkatan: namaLengkap, kepanjangan: '' };
+};
+
 export default function NavbarTemplate({ onBack, inovasiList, activeInovasiId, onSelectInovasi }) {
   const [imageError, setImageError] = useState(false);
   const [logoSrc, setLogoSrc] = useState('/logoBPS.jpg');
@@ -40,7 +52,7 @@ export default function NavbarTemplate({ onBack, inovasiList, activeInovasiId, o
   const backToDropdown = () => {
     setActiveModal(null);
     setIsDropdownOpen(true);
-    setSearchQuery('');
+    searchQuery && setSearchQuery('');
   };
 
   const renderModalContent = () => {
@@ -63,39 +75,45 @@ export default function NavbarTemplate({ onBack, inovasiList, activeInovasiId, o
           <div className="overflow-y-auto px-3 py-2 flex-1 scroll-smooth">
             <div className="space-y-1.5">
               {filteredInovasi.length > 0 ? (
-                filteredInovasi.map(item => (
-                  <div 
-                    key={item.id} 
-                    onClick={() => { onSelectInovasi(item.id); closeAll(); }}
-                    className="flex items-start justify-between p-3 bg-white rounded-md hover:bg-orange-50 border border-slate-200 hover:border-orange-200 cursor-pointer transition-all group shadow-sm"
-                  >
-                    <div className="flex items-start gap-3 flex-1 pr-3">
-                      {item.logo ? (
-                        <img src={item.logo} className="w-10 h-10 rounded-md object-contain bg-white border border-slate-200 p-0.5 shrink-0" />
-                      ) : (
-                        <div className="w-10 h-10 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
-                          <Layers className="w-5 h-5 text-slate-400"/>
-                        </div>
-                      )}
-                      <div className="flex flex-col flex-1">
-                        <p className="text-xs md:text-sm font-bold text-slate-800 group-hover:text-orange-600 leading-tight mb-1 break-words">
-                          {item.nama_inovasi}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-semibold rounded">
-                            {item.pilar || 'Umum'}
-                          </span>
-                          <span className="px-1.5 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-semibold rounded">
-                            {item.nilai_berakhlak || 'Kategori'}
-                          </span>
+                filteredInovasi.map(item => {
+                  const { singkatan, kepanjangan } = formatNamaInovasi(item.nama_inovasi);
+                  
+                  return (
+                    <div 
+                      key={item.id} 
+                      onClick={() => { onSelectInovasi(item.id); closeAll(); }}
+                      className="flex items-center justify-between p-3 bg-white rounded-md hover:bg-orange-50 border border-slate-200 hover:border-orange-200 cursor-pointer transition-all group shadow-sm"
+                    >
+                      <div className="flex items-center gap-3 flex-1 pr-3">
+                        {item.logo ? (
+                          <img src={item.logo} className="w-10 h-10 rounded-md object-contain bg-white border border-slate-200 p-0.5 shrink-0" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                            <Layers className="w-5 h-5 text-slate-400"/>
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <p className="text-xs md:text-sm leading-tight break-words">
+                            <span className="font-extrabold text-[#0B5E90] group-hover:text-orange-600 transition-colors">
+                              {singkatan}
+                            </span>
+                            {kepanjangan && (
+                              <>
+                                <span className="text-slate-300 mx-1.5">|</span>
+                                <span className="font-medium text-slate-600 group-hover:text-slate-800 transition-colors">
+                                  {kepanjangan}
+                                </span>
+                              </>
+                            )}
+                          </p>
                         </div>
                       </div>
+                      <div className="flex items-center pl-2">
+                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-orange-500 transition-colors shrink-0" />
+                      </div>
                     </div>
-                    <div className="flex h-full items-center pt-1">
-                      <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-orange-500 transition-colors shrink-0" />
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
                   <Search className="w-10 h-10 text-slate-200 mb-2" />

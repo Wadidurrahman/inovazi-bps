@@ -2,6 +2,18 @@
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 
+const formatNamaInovasi = (namaLengkap) => {
+  if (!namaLengkap) return { singkatan: '', kepanjangan: '' }
+  const match = namaLengkap.match(/^(.*?)\s*\((.*?)\)$/)
+  if (match) {
+    return {
+      singkatan: match[1].trim(),
+      kepanjangan: match[2].trim()
+    }
+  }
+  return { singkatan: namaLengkap, kepanjangan: '' }
+}
+
 export default function InnovationDetailTemplate({ data, onBack }) {
   const [scrollProgress, setScrollProgress] = useState(0)
   const containerRef = useRef(null)
@@ -10,6 +22,8 @@ export default function InnovationDetailTemplate({ data, onBack }) {
   const detailSliderImages = data ? [data.foto_1, data.foto_2, data.foto_3].filter(Boolean) : []
 
   const bannerImg = data?.gambar || '/bg-1.webp'
+  
+  const { singkatan, kepanjangan } = formatNamaInovasi(data?.nama_inovasi)
 
   useEffect(() => {
     if (detailSliderImages.length <= 1) return
@@ -94,11 +108,18 @@ export default function InnovationDetailTemplate({ data, onBack }) {
             ))}
           </div>
           
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight break-words drop-shadow-md">
-            {data.nama_inovasi}
-          </h1>
+          <div className="flex flex-col mt-1">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-yellow-400 tracking-tight leading-tight break-words drop-shadow-md">
+              {singkatan}
+            </h1>
+            {kepanjangan && (
+              <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-slate-200 mt-2 tracking-wide drop-shadow-sm">
+                {kepanjangan}
+              </h2>
+            )}
+          </div>
           
-          <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2 mt-1">
+          <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2 mt-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             Frekuensi Pelaksanaan: <span className="text-white">{data.timeline}</span>
           </p>

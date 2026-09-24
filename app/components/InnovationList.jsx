@@ -1,6 +1,18 @@
 'use client';
 import { ArrowRight, Layers } from 'lucide-react';
 
+const formatNamaInovasi = (namaLengkap) => {
+  if (!namaLengkap) return { singkatan: '', kepanjangan: '' }
+  const match = namaLengkap.match(/^(.*?)\s*\((.*?)\)$/)
+  if (match) {
+    return {
+      singkatan: match[1].trim(),
+      kepanjangan: match[2].trim()
+    }
+  }
+  return { singkatan: namaLengkap, kepanjangan: '' }
+}
+
 export default function InnovationList({ inovasiList, onSelectInovasi, initialId }) {
   if (!inovasiList || inovasiList.length === 0) return null;
 
@@ -9,10 +21,10 @@ export default function InnovationList({ inovasiList, onSelectInovasi, initialId
     : inovasiList[0];
 
   const displayImage = currentItem.gambar || currentItem.foto_1 || currentItem.logo || '/bg-1.webp';
-
-  // Pecah string teks panjang menjadi array agar bisa dirender sebagai badge terpisah
   const pilarArray = currentItem.pilar ? currentItem.pilar.split(',').map(p => p.trim()) : ['PILAR 1'];
   const akhlakArray = currentItem.nilai_berakhlak ? currentItem.nilai_berakhlak.split('/').map(a => a.trim()) : ['KATEGORI'];
+  
+  const { singkatan, kepanjangan } = formatNamaInovasi(currentItem.nama_inovasi);
 
   return (
     <div className="w-full h-full min-h-[calc(100vh-72px)] flex items-center justify-center relative bg-[#021526] overflow-hidden py-10">
@@ -30,7 +42,6 @@ export default function InnovationList({ inovasiList, onSelectInovasi, initialId
                Data Inovasi Terpilih
             </div>
 
-            {/* Area Badge yang sudah otomatis memecah banyak pilar & akhlak */}
             <div className="flex flex-wrap items-center gap-2 mb-5">
                {pilarArray.map((pilar, idx) => (
                  <span key={`pilar-${idx}`} className="bg-white text-[#0B5E90] text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded shadow-sm">
@@ -45,11 +56,16 @@ export default function InnovationList({ inovasiList, onSelectInovasi, initialId
             </div>
 
             <div className="flex flex-col justify-start mb-6">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white mb-4 leading-snug drop-shadow-md break-words">
-                 {currentItem.nama_inovasi}
+              <h1 className="text-xl sm:text-2xl lg:text-4xl font-black text-white leading-snug drop-shadow-md break-words">
+                 {singkatan}
               </h1>
+              {kepanjangan && (
+                 <h2 className="text-sm sm:text-base lg:text-lg font-semibold text-orange-400 mt-2 tracking-wide drop-shadow-sm">
+                    {kepanjangan}
+                 </h2>
+              )}
 
-              <p className="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-xl font-medium break-words">
+              <p className="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-xl font-medium break-words mt-4">
                  {currentItem.deskripsi}
               </p>
             </div>

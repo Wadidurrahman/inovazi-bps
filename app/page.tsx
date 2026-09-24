@@ -74,7 +74,6 @@ function MainContent() {
         />
       </div>
 
-      {/* Teks Berjalan HANYA muncul jika tidak ada parameter detail dan preview (berarti di halaman Home) */}
       {!detailId && !previewId && (
         <div className="w-full bg-gradient-to-r from-[#b3471e] via-[#c75122] to-[#913310] border-b border-[#7a2a0c] overflow-hidden py-1.5 shadow-inner relative z-30 animate-fadeIn">
           <div className="w-full overflow-hidden whitespace-nowrap relative">
