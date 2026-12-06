@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
+import XYChart, { parseXYChartData } from './XYChart'
 
 const formatNamaInovasi = (namaLengkap) => {
   if (!namaLengkap) return { singkatan: '', kepanjangan: '' }
@@ -207,19 +208,9 @@ export default function InnovationDetailTemplate({ data, onBack }) {
                 <p className="font-semibold text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100 break-words whitespace-pre-wrap leading-relaxed">{data.dampak}</p>
               </section>
 
-              {data.grafik && (
+              {parseXYChartData(data.grafik) && (
                 <section className="scroll-reveal pt-2">
-                  <div className="w-full bg-slate-900 rounded-xl overflow-hidden border border-slate-200 flex justify-center relative">
-                    <div 
-                      className="absolute inset-0 bg-cover bg-center blur-xl opacity-40 scale-110" 
-                      style={{ backgroundImage: `url(${data.grafik})` }} 
-                    />
-                    <img 
-                      src={data.grafik} 
-                      alt="Grafik Kinerja" 
-                      className="relative z-10 w-full max-h-[450px] object-contain drop-shadow-md"
-                    />
-                  </div>
+                  <XYChart data={parseXYChartData(data.grafik)} />
                 </section>
               )}
             </div>

@@ -1,7 +1,8 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/utils/supabase'
-import { Save, Loader2, UploadCloud, X, Link as LinkIcon, ChevronDown } from 'lucide-react'
+import { Save, Loader2, UploadCloud, X, Link as LinkIcon, ChevronDown, Plus, Trash2, BarChart3 } from 'lucide-react'
+import XYChart, { parseXYChartData, XYChartData } from './XYChart'
 
 export default function InovasiFormModal({ isOpen, onClose, mode, initialData, onSuccess, setPopupMessage }: any) {
   const [loading, setLoading] = useState(false)
@@ -17,8 +18,11 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
   const [foto2Preview, setFoto2Preview] = useState<string | null>(null)
   const [foto3File, setFoto3File] = useState<File | null>(null)
   const [foto3Preview, setFoto3Preview] = useState<string | null>(null)
-  const [grafikFile, setGrafikFile] = useState<File | null>(null)
-  const [grafikPreview, setGrafikPreview] = useState<string | null>(null)
+
+  const [chartTitle, setChartTitle] = useState('Grafik Kinerja')
+  const [chartXLabel, setChartXLabel] = useState('')
+  const [chartYLabel, setChartYLabel] = useState('')
+  const [chartPoints, setChartPoints] = useState<{ x: string; y: string }[]>([])
 
   const [showPilar, setShowPilar] = useState(false)
   const [showAkhlak, setShowAkhlak] = useState(false)
@@ -39,7 +43,19 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
         setFoto1Preview(initialData.foto_1 || null)
         setFoto2Preview(initialData.foto_2 || null)
         setFoto3Preview(initialData.foto_3 || null)
-        setGrafikPreview(initialData.grafik || null)
+
+        const parsedChart = parseXYChartData(initialData.grafik)
+        if (parsedChart) {
+          setChartTitle(parsedChart.title || 'Grafik Kinerja')
+          setChartXLabel(parsedChart.xLabel || '')
+          setChartYLabel(parsedChart.yLabel || '')
+          setChartPoints(parsedChart.points.map((p) => ({ x: String(p.x), y: String(p.y) })))
+        } else {
+          setChartTitle('Grafik Kinerja')
+          setChartXLabel('')
+          setChartYLabel('')
+          setChartPoints([])
+        }
       } else {
         setFormData({
           nama_inovasi: '', pilar: '', nilai_berakhlak: '', timeline: '', deskripsi: '', tujuan: '', 
@@ -47,9 +63,13 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
           dampak: '', gambar: '', logo: '', foto_1: '', foto_2: '', foto_3: '', grafik: '', link_publik: '', link_private: '', dokumentasi: false
         })
         setBgPreview(null); setImagePreview(null); setFoto1Preview(null);
-        setFoto2Preview(null); setFoto3Preview(null); setGrafikPreview(null);
+        setFoto2Preview(null); setFoto3Preview(null);
+        setChartTitle('Grafik Kinerja')
+        setChartXLabel('')
+        setChartYLabel('')
+        setChartPoints([])
       }
-      setBgFile(null); setImageFile(null); setFoto1File(null); setFoto2File(null); setFoto3File(null); setGrafikFile(null);
+      setBgFile(null); setImageFile(null); setFoto1File(null); setFoto2File(null); setFoto3File(null);
       setShowPilar(false); setShowAkhlak(false);
     }
   }, [isOpen, mode, initialData])
@@ -86,7 +106,6 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
       else if (typeTarget === 'f1') { setFoto1File(file); setFoto1Preview(previewUrl) }
       else if (typeTarget === 'f2') { setFoto2File(file); setFoto2Preview(previewUrl) }
       else if (typeTarget === 'f3') { setFoto3File(file); setFoto3Preview(previewUrl) }
-      else if (typeTarget === 'grafik') { setGrafikFile(file); setGrafikPreview(previewUrl) }
     }
   }
 
@@ -99,7 +118,6 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
       let finalFoto1 = formData.foto_1
       let finalFoto2 = formData.foto_2
       let finalFoto3 = formData.foto_3
-      let finalGrafik = formData.grafik
 
       const uploadToSupabase = async (file: File) => {
         const fileExt = file.name.split('.').pop()
@@ -115,7 +133,23 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
       if (foto1File) finalFoto1 = await uploadToSupabase(foto1File)
       if (foto2File) finalFoto2 = await uploadToSupabase(foto2File)
       if (foto3File) finalFoto3 = await uploadToSupabase(foto3File)
-      if (grafikFile) finalGrafik = await uploadToSupabase(grafikFile)
+
+      const validPoints = chartPoints
+        .filter((p) => p.x.trim() !== '' && p.y.trim() !== '' && !Number.isNaN(Number(p.y)))
+        .map((p) => ({ x: p.x.trim(), y: Number(p.y) }))
+
+      let finalGrafik = ''
+      if (validPoints.length > 0) {
+        const chartPayload: XYChartData = {
+          type: 'xy-chart',
+          title: chartTitle.trim() || 'Grafik Kinerja',
+          xLabel: chartXLabel.trim(),
+          yLabel: chartYLabel.trim(),
+          chartType: 'bar',
+          points: validPoints,
+        }
+        finalGrafik = JSON.stringify(chartPayload)
+      }
 
       const { id, link, ...dataWithoutId } = formData
       const dataToSave = { 
@@ -253,6 +287,128 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
                   )}
                 </div>
               </div>
+
+              <div className="pt-2 border-t border-slate-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#0B5E90]">
+                    <BarChart3 className="w-3.5 h-3.5 text-[#F26522]" />
+                    Grafik Kinerja X - Y (Input Manual, Opsional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setChartPoints([...chartPoints, { x: '', y: '' }])}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#0B5E90] hover:bg-[#084870] text-white px-2.5 py-1 rounded-md transition"
+                  >
+                    <Plus className="w-3 h-3" /> Tambah Titik (X, Y)
+                  </button>
+                </div>
+
+                {chartPoints.length > 0 && (
+                  <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Judul Grafik</label>
+                        <input
+                          type="text"
+                          value={chartTitle}
+                          onChange={(e) => setChartTitle(e.target.value)}
+                          placeholder="Contoh: Capaian Kinerja 2026"
+                          className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <button
+                          type="button"
+                          onClick={() => setChartPoints([])}
+                          className="w-full text-[10px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded py-1.5 transition"
+                        >
+                          Kosongkan Grafik
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Label Sumbu X</label>
+                        <input
+                          type="text"
+                          value={chartXLabel}
+                          onChange={(e) => setChartXLabel(e.target.value)}
+                          placeholder="Contoh: Bulan / Periode"
+                          className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Label Sumbu Y</label>
+                        <input
+                          type="text"
+                          value={chartYLabel}
+                          onChange={(e) => setChartYLabel(e.target.value)}
+                          placeholder="Contoh: Persentase (%)"
+                          className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-500 uppercase px-1">
+                        <span className="col-span-6">Nilai X (Label / Kategori)</span>
+                        <span className="col-span-5">Nilai Y (Angka)</span>
+                        <span className="col-span-1 text-center"></span>
+                      </div>
+                      {chartPoints.map((pt, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                          <input
+                            type="text"
+                            value={pt.x}
+                            onChange={(e) => {
+                              const next = [...chartPoints]
+                              next[idx] = { ...next[idx], x: e.target.value }
+                              setChartPoints(next)
+                            }}
+                            placeholder={`Contoh: Jan`}
+                            className="col-span-6 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                          />
+                          <input
+                            type="number"
+                            step="any"
+                            value={pt.y}
+                            onChange={(e) => {
+                              const next = [...chartPoints]
+                              next[idx] = { ...next[idx], y: e.target.value }
+                              setChartPoints(next)
+                            }}
+                            placeholder="0"
+                            className="col-span-5 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setChartPoints(chartPoints.filter((_, i) => i !== idx))}
+                            className="col-span-1 flex items-center justify-center p-1.5 text-rose-500 hover:bg-rose-50 rounded transition"
+                            title="Hapus titik"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <XYChart
+                      compact
+                      data={{
+                        type: 'xy-chart',
+                        title: chartTitle || 'Grafik Kinerja',
+                        xLabel: chartXLabel,
+                        yLabel: chartYLabel,
+                        chartType: 'bar',
+                        points: chartPoints
+                          .filter((p) => p.x.trim() !== '' && p.y.trim() !== '' && !Number.isNaN(Number(p.y)))
+                          .map((p) => ({ x: p.x.trim(), y: Number(p.y) })),
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="space-y-4">
@@ -329,18 +485,124 @@ export default function InovasiFormModal({ isOpen, onClose, mode, initialData, o
                 </div>
               </div>
 
-              <div className="pt-1">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Grafik Kinerja (Opsional)</label>
-                {!grafikPreview ? (
-                  <label className="flex flex-col items-center justify-center w-full md:w-[48%] h-24 border border-slate-200 border-dashed rounded cursor-pointer bg-slate-50 hover:bg-slate-100 transition-colors">
-                    <UploadCloud className="w-4 h-4 text-slate-400 mb-1" />
-                    <span className="text-[10px] text-slate-500">Unggah Grafik</span>
-                    <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageChange(e, 'grafik')} />
+              <div className="pt-2 border-t border-slate-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#0B5E90]">
+                    <BarChart3 className="w-3.5 h-3.5 text-[#F26522]" />
+                    Grafik Kinerja X - Y (Input Manual, Opsional)
                   </label>
-                ) : (
-                  <div className="relative w-full md:w-[48%] h-24 rounded border border-slate-200 overflow-hidden bg-white">
-                    <img src={grafikPreview} alt="Grafik" className="w-full h-full object-contain" />
-                    <button type="button" onClick={() => { setGrafikFile(null); setGrafikPreview(null); }} className="absolute top-1 right-1 bg-rose-500 text-white p-1 rounded text-[9px] font-bold">Ganti</button>
+                  <button
+                    type="button"
+                    onClick={() => setChartPoints([...chartPoints, { x: '', y: '' }])}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#0B5E90] hover:bg-[#084870] text-white px-2.5 py-1 rounded-md transition"
+                  >
+                    <Plus className="w-3 h-3" /> Tambah Titik (X, Y)
+                  </button>
+                </div>
+
+                {chartPoints.length > 0 && (
+                  <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Judul Grafik</label>
+                        <input
+                          type="text"
+                          value={chartTitle}
+                          onChange={(e) => setChartTitle(e.target.value)}
+                          placeholder="Contoh: Capaian Kinerja 2026"
+                          className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <button
+                          type="button"
+                          onClick={() => setChartPoints([])}
+                          className="w-full text-[10px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded py-1.5 transition"
+                        >
+                          Kosongkan Grafik
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Label Sumbu X</label>
+                        <input
+                          type="text"
+                          value={chartXLabel}
+                          onChange={(e) => setChartXLabel(e.target.value)}
+                          placeholder="Contoh: Bulan / Periode"
+                          className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Label Sumbu Y</label>
+                        <input
+                          type="text"
+                          value={chartYLabel}
+                          onChange={(e) => setChartYLabel(e.target.value)}
+                          placeholder="Contoh: Persentase (%)"
+                          className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-500 uppercase px-1">
+                        <span className="col-span-6">Nilai X (Label / Kategori)</span>
+                        <span className="col-span-5">Nilai Y (Angka)</span>
+                        <span className="col-span-1 text-center"></span>
+                      </div>
+                      {chartPoints.map((pt, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                          <input
+                            type="text"
+                            value={pt.x}
+                            onChange={(e) => {
+                              const next = [...chartPoints]
+                              next[idx] = { ...next[idx], x: e.target.value }
+                              setChartPoints(next)
+                            }}
+                            placeholder={`Contoh: Jan`}
+                            className="col-span-6 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                          />
+                          <input
+                            type="number"
+                            step="any"
+                            value={pt.y}
+                            onChange={(e) => {
+                              const next = [...chartPoints]
+                              next[idx] = { ...next[idx], y: e.target.value }
+                              setChartPoints(next)
+                            }}
+                            placeholder="0"
+                            className="col-span-5 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:border-[#0B5E90] outline-none text-slate-800"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setChartPoints(chartPoints.filter((_, i) => i !== idx))}
+                            className="col-span-1 flex items-center justify-center p-1.5 text-rose-500 hover:bg-rose-50 rounded transition"
+                            title="Hapus titik"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <XYChart
+                      compact
+                      data={{
+                        type: 'xy-chart',
+                        title: chartTitle || 'Grafik Kinerja',
+                        xLabel: chartXLabel,
+                        yLabel: chartYLabel,
+                        chartType: 'bar',
+                        points: chartPoints
+                          .filter((p) => p.x.trim() !== '' && p.y.trim() !== '' && !Number.isNaN(Number(p.y)))
+                          .map((p) => ({ x: p.x.trim(), y: Number(p.y) })),
+                      }}
+                    />
                   </div>
                 )}
               </div>
