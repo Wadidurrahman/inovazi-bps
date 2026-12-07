@@ -13,7 +13,7 @@ function MainContent() {
   const previewId = searchParams.get('preview');
   const detailId = searchParams.get('detail');
 
-  const [inovasiList, setInovasiList] = useState([]);
+  const [inovasiList, setInovasiList] = useState<any[]>([]);
   const [bgIndex, setBgIndex] = useState(0);
 
   const heroImages = [
@@ -45,11 +45,11 @@ function MainContent() {
     fetchInovasi();
   }, []);
 
-  const handleNavbarSelect = (id) => {
+  const handleNavbarSelect = (id: string) => {
     router.push(`/?preview=${id}`);
   };
 
-  const handleShowDetail = (id) => {
+  const handleShowDetail = (id: string) => {
     router.push(`/?detail=${id}`);
   };
 
