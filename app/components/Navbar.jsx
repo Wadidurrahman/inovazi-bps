@@ -1,8 +1,9 @@
 'use client';
-import { UserCircle, Building2, LayoutGrid, ArrowRight, ChevronLeft, Search, Layers, ShieldCheck, X } from 'lucide-react';
+import { UserCircle, Building2, LayoutGrid, ArrowRight, ChevronLeft, ChevronRight, Search, Layers, ShieldCheck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { supabase } from '@/utils/supabase';
 
 const formatNamaInovasi = (namaLengkap) => {
   if (!namaLengkap) return { singkatan: '', kepanjangan: '' };
@@ -24,6 +25,7 @@ export default function NavbarTemplate({ onBack, inovasiList, activeInovasiId, o
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [hasSession, setHasSession] = useState(false);
 
   const displayList = inovasiList && inovasiList.length > 0 ? inovasiList : [];
 
@@ -36,6 +38,18 @@ export default function NavbarTemplate({ onBack, inovasiList, activeInovasiId, o
 
   useEffect(() => {
     setMounted(true);
+
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setHasSession(!!session);
+    };
+    checkSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setHasSession(!!session);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const openSubMenu = (menu) => {
@@ -248,11 +262,24 @@ export default function NavbarTemplate({ onBack, inovasiList, activeInovasiId, o
           </div>
 
           <Link 
-            href="/admin" 
-            className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-[#F26522] hover:from-orange-600 hover:to-orange-700 text-white font-semibold text-sm rounded-md px-4 py-2 transition-all shadow-md"
+            href={hasSession ? '/admin/dashboard' : '/admin'} 
+            className={`flex items-center gap-2 text-white font-semibold text-sm rounded-md px-4 py-2 transition-all shadow-md ${
+              hasSession
+                ? 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800'
+                : 'bg-gradient-to-r from-orange-500 to-[#F26522] hover:from-orange-600 hover:to-orange-700'
+            }`}
           >
-            <UserCircle className="w-4 h-4" />
-            <span className="hidden sm:inline">Admin</span>
+            {hasSession ? (
+              <>
+                <span className="hidden sm:inline">Kembali</span>
+                <ChevronRight className="w-4 h-4" />
+              </>
+            ) : (
+              <>
+                <UserCircle className="w-4 h-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </>
+            )}
           </Link>
         </div>
       </div>

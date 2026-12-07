@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/utils/supabase'
@@ -10,8 +10,38 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [checkingSession, setCheckingSession] = useState(true)
   const [logoSrc, setLogoSrc] = useState('/logoBPS.jpg')
   const router = useRouter()
+
+  useEffect(() => {
+    let isMounted = true
+
+    const checkExistingSession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session) {
+          router.replace('/admin/dashboard')
+          return
+        }
+      } finally {
+        if (isMounted) setCheckingSession(false)
+      }
+    }
+
+    checkExistingSession()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        router.replace('/admin/dashboard')
+      }
+    })
+
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
+  }, [router])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,6 +61,15 @@ export default function AdminLogin() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (checkingSession) {
+    return (
+      <main className="h-screen w-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#0B5E90] to-slate-900 font-sans gap-3">
+        <Loader2 className="w-8 h-8 text-white animate-spin" />
+        <p className="text-xs font-semibold text-sky-100 tracking-wide">Memeriksa sesi login...</p>
+      </main>
+    )
   }
 
   return (
@@ -124,7 +163,7 @@ export default function AdminLogin() {
 
           <div className="text-center text-[9px] text-slate-400 font-medium tracking-wide pt-1 border-t border-slate-200/60 w-full">
             © 2026 Badan Pusat Statistik Kota Probolinggo <br />
-            Developed by <span className="text-slate-600 font-bold">Wadidurrahman</span>
+      
           </div>
         </div>
 
