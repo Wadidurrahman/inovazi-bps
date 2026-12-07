@@ -1,7 +1,8 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Globe, Lock } from 'lucide-react'
 import XYChart, { parseXYChartData } from './XYChart'
+import DataTableView, { parseDataTableData } from './DataTableView'
 
 const formatNamaInovasi = (namaLengkap) => {
   if (!namaLengkap) return { singkatan: '', kepanjangan: '' }
@@ -145,17 +146,32 @@ export default function InnovationDetailTemplate({ data, onBack }) {
                 />
               </div>
 
-              {data.link_publik && (
-                <div className="scroll-reveal px-1">
-                  <a 
-                    href={data.link_publik} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0B5E90] hover:text-[#F26522] transition-colors group"
-                  >
-                    <ExternalLink className="w-4 h-4 shrink-0" />
-                    <span className="group-hover:underline underline-offset-4 break-all">Link: {data.link_publik}</span>
-                  </a>
+              {(data.link_publik || data.link_private) && (
+                <div className="scroll-reveal flex flex-wrap items-center gap-3 pt-1">
+                  {data.link_publik && (
+                    <a 
+                      href={data.link_publik} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#0B5E90] to-[#084870] hover:from-[#084870] hover:to-[#063554] text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md shadow-sky-900/15 hover:shadow-lg transition-all group"
+                    >
+                      <Globe className="w-4 h-4 text-sky-200 shrink-0" />
+                      <span>Buka Link Publik</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                    </a>
+                  )}
+                  {data.link_private && (
+                    <a 
+                      href={data.link_private} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#F26522] to-[#d95314] hover:from-[#e05616] hover:to-[#c2460e] text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-lg transition-all group"
+                    >
+                      <Lock className="w-4 h-4 text-orange-100 shrink-0" />
+                      <span>Akses Link Internal</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -208,9 +224,25 @@ export default function InnovationDetailTemplate({ data, onBack }) {
                 <p className="font-semibold text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100 break-words whitespace-pre-wrap leading-relaxed">{data.dampak}</p>
               </section>
 
-              {parseXYChartData(data.grafik) && (
+              {data.grafik && (
                 <section className="scroll-reveal pt-2">
-                  <XYChart data={parseXYChartData(data.grafik)} />
+                  {parseXYChartData(data.grafik) ? (
+                    <XYChart data={parseXYChartData(data.grafik)} />
+                  ) : parseDataTableData(data.grafik) ? (
+                    <DataTableView data={parseDataTableData(data.grafik)} />
+                  ) : (
+                    <div className="w-full bg-slate-900 rounded-xl overflow-hidden border border-slate-200 flex justify-center relative">
+                      <div 
+                        className="absolute inset-0 bg-cover bg-center blur-xl opacity-40 scale-110" 
+                        style={{ backgroundImage: `url(${data.grafik})` }} 
+                      />
+                      <img 
+                        src={data.grafik} 
+                        alt="Grafik Kinerja" 
+                        className="relative z-10 w-full max-h-[450px] object-contain drop-shadow-md"
+                      />
+                    </div>
+                  )}
                 </section>
               )}
             </div>
